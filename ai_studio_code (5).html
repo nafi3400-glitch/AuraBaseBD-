@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AuraBaseBD - Premium Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',    
+                        secondary: '#38bdf8',  
+                        accent: '#e0f2fe',     
+                        dark: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans Bengali"', 'sans-serif']
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.2s ease-out forwards',
+                        'slide-up': 'slideUp 0.3s ease-out forwards'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        .app-container { min-height: 100vh; background-color: #fff; margin: 0 auto; box-shadow: 0 0 20px rgba(0,0,0,.05); position: relative; overflow-x: hidden; transition: max-width .3s; }
+        .mobile-width { max-width: 480px; }
+        .admin-width { max-width: 1200px; }
+        .gradient-bg { background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); }
+        ::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .nav-active { color: #0ea5e9 !important; }
+        .nav-active i { transform: scale(1.15); transition: transform .2s; }
+        section[id^="view-"] { display: none; }
+        section.active-view { display: block; animation: fadeIn .2s ease-out forwards; }
+        .timeline-container { border-left: 2px dashed #0ea5e9; position: relative; padding-left: 20px; margin-left: 10px; }
+        .timeline-dot { position: absolute; left: -9px; top: 0; width: 16px; height: 16px; background-color: #0ea5e9; border-radius: 50%; border: 3px solid #e0f2fe; }
+        
+        /* Print Styles for Invoice */
+        @media print {
+            body * { visibility: hidden; }
+            #view-invoice, #view-invoice * { visibility: visible; }
+            #view-invoice { position: absolute; left: 0; top: 0; width: 100%; min-height: 100vh; background: white; padding: 0; }
+            .print-hide { display: none !important; }
+            #bottom-nav { display: none !important; }
+            .app-container { box-shadow: none; margin: 0; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-primary selection:text-white">
+<div id="app-wrapper" class="app-container mobile-width pb-20">
+
+    <!-- Sidebar Modal -->
+    <div id="sidebar-container" class="fixed inset-0 z-50 hidden transition-opacity duration-300 opacity-0">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onclick="toggleSidebar(false)"></div>
+        <div id="sidebar-menu" class="absolute left-0 top-0 bottom-0 w-[85%] max-w-[320px] bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
+            <div class="gradient-bg p-6 text-white flex justify-between items-center shadow-md">
+                <div class="flex items-center gap-3">
+                    <img id="sidebar-avatar" src="" class="w-12 h-12 rounded-full border-2 border-white object-cover bg-white shadow">
+                    <div>
+                        <h2 class="text-lg font-black truncate w-32" id="sidebar-user-name">User</h2>
+                        <p class="text-[11px] font-bold opacity-90" id="sidebar-user-phone">01700000000</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar(false)" class="text-2xl hover:text-sky-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto py-2" id="sidebar-list"></div>
+        </div>
+    </div>
+    
+    <div id="notice-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="toggleNoticeModal(false)"></div>
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full relative z-10 shadow-2xl animate-slide-up">
+            <div class="w-16 h-16 bg-sky-100 text-primary rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-bell animate-pulse"></i>
+            </div>
+            <h2 class="text-xl font-black text-center text-gray-800 mb-4">জরুরী নোটিশ 🔔</h2>
+            <div class="text-sm text-gray-600 space-y-3 font-bold max-h-[50vh] overflow-y-auto text-center">
+                <p id="global-notice-text">আপনাদের পেইজের নামে ইনভয়েস প্রিন্ট করে পার্সেল পাঠানো হচ্ছে। বিস্তারিত টেলিগ্রামে দেওয়া হয়েছে। প্রোফাইল মেনু থেকে আপনার পেইজের নাম এবং সাপোর্ট নাম্বার সেট করুন।</p>
+            </div>
+            <button onclick="toggleNoticeModal(false); nav('view-profile');" class="w-full mt-6 gradient-bg text-white font-black py-3.5 rounded-xl shadow-md active:scale-95"><i class="fa-solid fa-user-pen"></i> এডিট প্রোফাইল</button>
+        </div>
+    </div>
+
+    <!-- T&C Modal -->
+    <div id="modal-tnc" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full relative z-10 shadow-2xl border border-sky-100 animate-slide-up">
+            <h2 class="text-xl font-black text-center text-primary mb-4">★ শর্ত সমূহ ★</h2>
+            <p class="text-sm text-red-600 font-bold mb-4 text-center leading-relaxed">রিটার্ন কমাতে কাস্টমারের নাম্বারে অবশ্যই কল করে অর্ডার কনফার্ম করবেন। নাম্বার বন্ধ বা কল রিসিভ না করলে ইস্যু বেড়ে চলেছে।</p>
+            <div class="text-[11px] text-gray-700 space-y-3 font-bold bg-sky-50 p-4 rounded-xl border border-sky-100">
+                <p>১. নতুন সেলারদের ক্ষেত্রে প্রথম ২টি অর্ডারের ডেলিভারি চার্জ অবশ্যই অগ্রিম প্রদান করিতে হবে।</p>
+                <p>২. ডেলিভারি ম্যান দাঁড়িয়ে থাকা অবস্থায় প্রোডাক্টটি চেক করে নিতে হবে, প্রোডাক্ট এর কোন ত্রুটি বের হলে তখনই রিটার্ন করতে বলবেন।</p>
+                <p>৩. ডেলিভারি ম্যান চলে যাওয়ার পর প্রোডাক্টটি রিটার্ন অথবা পরিবর্তন করে নিতে চাইলে অতিরিক্ত ডেলিভারি চার্জ প্রদান করতে হবে।</p>
+                <p>৪. নিয়মের উল্লেখিত ক্যাটাগরির প্রোডাক্টের জন্য অবশ্যই কাস্টমারের নিকট থেকে ডেলিভারি চার্জ অগ্রিম নিতে হবে এবং আমাদের পেমেন্ট করে অর্ডার প্রেস করতে হবে।</p>
+            </div>
+            <button onclick="acceptTncAndGoToCheckout()" class="w-full mt-5 bg-green-500 hover:bg-green-600 text-white font-black py-4 rounded-2xl shadow-md active:scale-95 transition-transform">✓ হ্যাঁ, রাজি আছি »</button>
+        </div>
+    </div>
+
+    <!-- Order Confirm Prompt Modal -->
+    <div id="modal-checkout-confirm" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="toggleConfirmModal(false)"></div>
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full relative z-10 text-center shadow-2xl animate-slide-up">
+            <div class="w-20 h-20 bg-sky-100 text-primary rounded-full flex items-center justify-center text-4xl mx-auto mb-4">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h2 class="text-2xl font-black text-gray-800 mb-2">অর্ডার কনফার্ম করুন</h2>
+            <p class="text-gray-500 mb-6 font-bold">অর্ডার কনফার্ম করতে চাচ্ছেন?</p>
+            <div class="flex gap-3">
+                <button onclick="toggleConfirmModal(false)" type="button" class="flex-1 bg-gray-100 text-gray-700 font-black py-3.5 rounded-xl active:scale-95 transition-transform">No, cancel</button>
+                <button onclick="finalizeOrderAction()" type="button" class="flex-1 gradient-bg text-white font-black py-3.5 rounded-xl shadow-md active:scale-95 transition-transform">অর্ডার কনফার্ম করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Payment Modal -->
+    <div id="modal-payment" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="togglePaymentModal(false)"></div>
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full relative z-10 shadow-2xl animate-slide-up border-2 border-sky-100">
+            <button onclick="togglePaymentModal(false)" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            <h2 class="text-lg font-black text-center text-primary mb-2" id="pay-modal-title">ম্যানুয়াল পেমেন্ট</h2>
+            <p class="text-[11px] text-gray-500 text-center font-bold mb-4">নিচের নাম্বারে সেন্ড মানি করে Transaction ID দিন।</p>
+            
+            <div class="bg-sky-50 p-4 rounded-xl text-center mb-4 border border-sky-100">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/BKash_Logo.svg/1024px-BKash_Logo.svg.png" class="h-6 mx-auto mb-2">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=01858406619" class="w-24 h-24 mx-auto border-2 border-white rounded-lg shadow-sm mb-3">
+                <p class="text-sm font-bold text-gray-600 mb-1">Personal Number:</p>
+                <p class="text-xl font-black text-sky-700 tracking-wider" id="pay-official-num">01858406619</p>
+            </div>
+
+            <form onsubmit="submitPaymentInfo(event)" class="space-y-3">
+                <input type="hidden" id="pay-type-hidden">
+                <div>
+                    <label class="block text-[11px] font-black text-gray-600 mb-1">অ্যামাউন্ট ৳ *</label>
+                    <input type="number" id="pay-amount" required class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 font-bold focus:border-primary outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-black text-gray-600 mb-1">bKash Transaction ID *</label>
+                    <input type="text" id="pay-trx" required placeholder="Ex: 9G42JD8R" class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 font-bold focus:border-primary outline-none uppercase">
+                </div>
+                <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-xl shadow-md active:scale-95 transition-transform mt-2">পেমেন্ট সাবমিট করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- VIEWS -->
+    
+    <!-- Authentication -->
+    <section id="view-auth" class="min-h-screen flex flex-col bg-sky-50">
+        <div class="pt-12 pb-6 px-6 text-center z-10">
+            <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl text-primary mx-auto shadow-lg mb-4 border-2 border-sky-100">
+                <i class="fa-solid fa-store"></i>
+            </div>
+            <h1 class="text-3xl font-black text-dark mb-1">AuraBaseBD</h1>
+            <p class="text-xs text-sky-600 font-bold uppercase tracking-wider">Premium DropShipping</p>
+        </div>
+        <div class="flex-1 bg-white rounded-t-[40px] shadow-[0_-10px_40px_rgba(0,0,0,0.05)] px-6 pt-8 pb-12">
+            <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-8 relative">
+                <button id="tab-btn-login" onclick="switchAuthTab('login')" class="flex-1 py-3 text-sm font-black rounded-xl text-white gradient-bg shadow-md transition-all z-10">রিসেলার লগইন</button>
+                <button id="tab-btn-register" onclick="switchAuthTab('register')" class="flex-1 py-3 text-sm font-black rounded-xl text-gray-500 hover:text-gray-800 transition-all z-10">রেজিস্ট্রেশন</button>
+            </div>
+            <div id="panel-login" class="block space-y-5">
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">মোবাইল নাম্বার বা এডমিন আইডি *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="login-phone" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-11 pr-4 py-3.5 font-bold focus:border-primary outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">পাসওয়ার্ড/পিন *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="password" id="login-pass" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-11 pr-4 py-3.5 font-bold focus:border-primary outline-none">
+                    </div>
+                </div>
+                <button onclick="processLogin()" class="w-full gradient-bg text-white font-black py-4 rounded-2xl shadow-lg mt-2 active:scale-95 text-lg transition-transform">লগইন করুন <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
+            </div>
+            <div id="panel-register" class="hidden space-y-5">
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">পূর্ণ নাম *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="reg-name" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-11 pr-4 py-3.5 font-bold focus:border-primary outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">মোবাইল নাম্বার *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="tel" id="reg-phone" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-11 pr-4 py-3.5 font-bold focus:border-primary outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">পাসওয়ার্ড তৈরি করুন *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="password" id="reg-pass" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl pl-11 pr-4 py-3.5 font-bold focus:border-primary outline-none">
+                    </div>
+                </div>
+                <button onclick="processRegister()" class="w-full bg-slate-800 text-white font-black py-4 rounded-2xl shadow-lg mt-2 active:scale-95 text-lg transition-transform">রেজিস্ট্রেশন করুন</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="bg-slate-50 min-h-screen">
+        <div class="px-4 py-3 gradient-bg shadow-md flex justify-between items-center sticky top-0 z-20">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar(true)" class="text-2xl text-white"><i class="fa-solid fa-bars"></i></button>
+                <div>
+                    <h1 class="text-lg font-black text-white">AuraBaseBD</h1>
+                    <p class="text-[9px] font-bold text-sky-100 uppercase tracking-widest">Premium Platform</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="balance-display" onclick="toggleBalance()" class="bg-white/20 text-white border border-white/40 px-3 py-1.5 rounded-full text-xs font-bold active:scale-95 transition-transform">৳ ব্যালেন্স দেখুন</button>
+            </div>
+        </div>
+        <div class="p-4 space-y-4 pb-8">
+            <div class="bg-gradient-to-r from-orange-400 to-red-500 rounded-xl px-4 py-2 flex justify-between items-center text-white shadow-sm cursor-pointer" onclick="toggleNoticeModal(true)">
+                <div class="flex items-center gap-2 font-black text-sm">
+                    <i class="fa-solid fa-bullhorn"></i> জরুরী নোটিশ 
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </div>
+            
+            <div class="relative w-full rounded-2xl overflow-hidden shadow-md bg-slate-200 aspect-[16/7] group">
+                <div id="banner-slider" class="flex w-full h-full transition-transform duration-500 ease-in-out relative"></div>
+            </div>
+
+            <!-- Specific 3 Shortcuts Requested -->
+            <div class="grid grid-cols-3 gap-3" id="dashboard-grid-ss2">
+                <button onclick="nav('view-orders')" class="bg-white rounded-xl shadow-sm p-4 flex flex-col items-center justify-center gap-2 border border-sky-100 hover:border-primary active:scale-95 h-24 transition-transform"><div class="text-3xl text-teal-600"><i class="fa-solid fa-list-check"></i></div><span class="text-[11px] font-black text-center leading-tight text-gray-700">অর্ডার</span></button>
+                <button onclick="alert('শীঘ্রই আসছে')" class="bg-white rounded-xl shadow-sm p-4 flex flex-col items-center justify-center gap-2 border border-sky-100 hover:border-primary active:scale-95 h-24 transition-transform"><div class="text-3xl text-rose-500"><i class="fa-solid fa-store"></i></div><span class="text-[11px] font-black text-center leading-tight text-gray-700">ভেন্ডর লিস্ট</span></button>
+                <button onclick="alert('শীঘ্রই আসছে')" class="bg-white rounded-xl shadow-sm p-4 flex flex-col items-center justify-center gap-2 border border-sky-100 hover:border-primary active:scale-95 h-24 transition-transform"><div class="text-3xl text-red-500"><i class="fa-solid fa-heart"></i></div><span class="text-[11px] font-black text-center leading-tight text-gray-700">ফেভারিট প্রোডাক্ট</span></button>
+            </div>
+            
+            <div class="bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm">
+                <i class="fa-solid fa-bell text-primary text-lg"></i>
+                <marquee class="text-sky-800 font-bold text-sm tracking-wide">বিশ্বস্ত ড্রপশিপিং প্ল্যাটফর্ম AuraBaseBD তে আপনাকে স্বাগতম।</marquee>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products List -->
+    <section id="view-products" class="bg-slate-50 min-h-screen pb-10">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center justify-between sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <button onclick="nav('view-dashboard')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-lg font-black text-dark">সকল প্রোডাক্টস</h1>
+            </div>
+        </div>
+        <div class="flex overflow-x-auto gap-2 p-3 bg-white border-b hide-scrollbar" id="category-tabs">
+            <!-- Populated dynamically -->
+        </div>
+        <div class="p-3" id="products-container"></div>
+    </section>
+
+    <!-- Product Details -->
+    <section id="view-product-details" class="bg-slate-50 min-h-screen pb-24">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center gap-3 sticky top-0 z-10">
+            <button onclick="nav('view-products')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="text-lg font-black text-dark truncate w-64" id="pd-title-nav">Details</h1>
+        </div>
+        <div class="bg-white pb-4 rounded-b-3xl shadow-sm">
+            <div class="w-full aspect-square bg-slate-100 relative">
+                <img id="pd-image" src="" class="w-full h-full object-cover">
+                <div class="absolute top-3 left-3 bg-green-500 text-white text-[11px] font-black px-3 py-1.5 rounded flex items-center gap-1.5 shadow-md border border-green-400">
+                    <i class="fa-solid fa-circle-check"></i> ভেরিফাইড প্রোডাক্ট
+                </div>
+            </div>
+            <div class="flex justify-around items-center py-4 border-b border-slate-50">
+                <button onclick="downloadImg(event, document.getElementById('pd-image').src)" class="flex flex-col items-center gap-1.5 text-xs font-black text-gray-600 active:scale-95 transition-transform">
+                    <div class="w-12 h-12 bg-sky-50 rounded-full flex items-center justify-center text-primary text-xl"><i class="fa-solid fa-download"></i></div>ছবি ডাউনলোড
+                </button>
+                <button class="flex flex-col items-center gap-1.5 text-xs font-black text-gray-600 active:scale-95 transition-transform">
+                    <div class="w-12 h-12 bg-sky-50 rounded-full flex items-center justify-center text-primary text-xl"><i class="fa-solid fa-shirt"></i></div>ফেব্রিক্স
+                </button>
+                <button class="flex flex-col items-center gap-1.5 text-xs font-black text-gray-600 active:scale-95 transition-transform">
+                    <div class="w-12 h-12 bg-sky-50 rounded-full flex items-center justify-center text-primary text-xl"><i class="fa-solid fa-plus"></i></div>ফেভারিট
+                </button>
+            </div>
+            <div class="p-5">
+                <h2 id="pd-name" class="text-xl font-black text-dark mb-1 leading-tight"></h2>
+                <div class="flex items-center text-yellow-500 text-sm mb-1">
+                    <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i>
+                    <span class="text-gray-500 font-black text-[11px] ml-2 tracking-wider bg-slate-100 px-2 py-0.5 rounded">(স্টক: আছে)</span>
+                </div>
+                
+                <div class="flex justify-between items-center mb-4 mt-2">
+                    <div class="text-xl font-black text-red-600">প্রাইস: ৳<span id="pd-price"></span></div>
+                    <span class="text-gray-600 text-xs rounded font-bold">SKU: <span id="pd-sku"></span></span>
+                </div>
+                
+                <div class="bg-accent border border-sky-200 text-primary text-sm font-black p-4 rounded mb-5 text-center shadow-inner">
+                    প্রোডাক্টটির সাজেস্টেড বিক্রয় মূল্য সর্বোচ্চ <span id="pd-suggested"></span> টাকা।
+                </div>
+                
+                <div class="mb-5">
+                    <h4 class="text-sm font-black text-gray-800 mb-2">সাইজ:</h4>
+                    <div id="pd-sizes" class="flex flex-wrap gap-2"></div>
+                </div>
+                
+                <div class="mb-5">
+                    <h4 class="text-sm font-black text-gray-800 mb-2">পরিমাণ/পিস:</h4>
+                    <div class="flex items-center border-2 border-slate-200 rounded overflow-hidden w-max shadow-sm">
+                        <button class="px-5 py-2 bg-slate-50 font-black text-lg active:bg-gray-200 transition-colors" onclick="updateQuantity(-1)">-</button>
+                        <input type="number" id="pd-qty" value="1" min="1" oninput="if(this.value<1)this.value=1" class="w-16 text-center font-black outline-none bg-white text-lg">
+                        <button class="px-5 py-2 bg-slate-50 font-black text-lg active:bg-gray-200 transition-colors" onclick="updateQuantity(1)">+</button>
+                    </div>
+                </div>
+                
+                <div class="mb-6 bg-slate-50 p-4 rounded border border-slate-200 shadow-sm">
+                    <label class="block text-sm font-black text-gray-800 mb-2">বিক্রয়-মূল্য ৳</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-black text-xl">৳</span>
+                        <input type="number" id="pd-sell-price" class="w-full border-2 border-slate-300 rounded pl-9 pr-4 py-3 font-black text-xl focus:border-primary outline-none text-primary bg-white" placeholder="0">
+                    </div>
+                    <p class="text-[11px] font-bold text-red-500 mt-2">বিক্রয় মূল্যের জায়গায় শুধু প্রোডাক্ট এর প্রাইস লিখুন, কুরিয়ার চার্জের অপশন পরবর্তী পেইজে পাবেন।</p>
+                </div>
+                
+                <button onclick="addToCartAction()" class="w-full bg-green-500 hover:bg-green-600 text-white font-black text-lg py-4 rounded shadow-lg active:scale-95 transition-transform"><i class="fa-solid fa-cart-shopping"></i> অর্ডার তালিকায় অ্যাড করুন</button>
+            </div>
+        </div>
+        <div class="mt-4 bg-white p-5 rounded-t-3xl shadow-sm">
+            <h3 class="font-black text-lg mb-3 border-b pb-2 text-dark">পণ্যের বিবরণ</h3>
+            <div class="text-sm text-gray-600 font-semibold whitespace-pre-line" id="pd-desc"></div>
+        </div>
+    </section>
+
+    <!-- Cart / Order Summary -->
+    <section id="view-cart" class="bg-slate-50 min-h-screen pb-20">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center gap-3 sticky top-0 z-10">
+            <button onclick="nav('view-product-details')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="text-lg font-black text-dark">অর্ডার তালিকা</h1>
+        </div>
+        <div class="p-4 space-y-4">
+            <div id="cart-items-container" class="space-y-3"></div>
+            
+            <div class="bg-white p-6 rounded shadow-sm border border-slate-200">
+                <div class="flex justify-between text-lg font-black text-gray-800 border-b pb-3 mb-3">
+                    <span>সর্বমোট পণ্যের দাম:</span> <span id="cart-total-price" class="text-red-600">৳0</span>
+                </div>
+                <p class="text-[11px] font-bold text-gray-500 text-center">আপনি যদি একসাথে একাধিক প্রোডাক্ট একসাথে অর্ডার করতে চান তাহলে কাঙ্ক্ষিত প্রোডাক্ট আবার অর্ডার তালিকায় যুক্ত করুন।</p>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="nav('view-products')" class="flex-1 bg-green-500 text-white font-black py-3 rounded shadow-sm active:scale-95 transition-transform">« সিলেক্ট প্রোডাক্ট</button>
+                <button onclick="showTncModal()" class="flex-1 gradient-bg text-white font-black py-3 rounded shadow-md active:scale-95 transition-transform">অর্ডার করুন »</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Checkout Form -->
+    <section id="view-checkout-form" class="bg-slate-50 min-h-screen pb-20">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center gap-3 sticky top-0 z-10">
+            <button onclick="openCartView()" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="text-lg font-black text-dark">শিপিং ডিটেইলস</h1>
+        </div>
+        <div class="p-4">
+            <div id="checkout-cart-summary" class="mb-5 space-y-2"></div>
+
+            <form id="checkout-form" onsubmit="handleOrderSubmission(event); return false;" class="bg-white p-5 rounded shadow-sm border border-slate-200 space-y-4">
+                
+                <div class="border-b pb-4 mb-2">
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">কাস্টমারের মোবাইল নং (১১ সংখ্যা)*</label>
+                    <input type="tel" id="co-phone" required placeholder="01XXXXXXXXX" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none text-lg">
+                    <p class="text-[10px] text-gray-400 font-bold mt-1">কাস্টমারের বিকল্প ফোন নাম্বার থাকলে ডেলিভারির এক্সেস বক্সে লিখে দিবেন।</p>
+                    
+                    <div class="flex items-center gap-2 text-xs mt-3">
+                        <span class="text-gray-500 font-bold">কাস্টমার রিপোর্টঃ</span>
+                        <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded font-black">ডেলিভারিঃ 0</span>
+                        <span class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-black">রিটার্নঃ 0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">কাস্টমারের নাম*</label>
+                    <input type="text" id="co-name" required class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none text-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">কাস্টমারের জেলা*</label>
+                    <select id="co-district" required onchange="populateThanas()" class="w-full border-2 border-slate-200 rounded px-2 py-3 font-bold focus:border-primary outline-none bg-white text-lg"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">কাস্টমারের থানা/এরিয়া*</label>
+                    <select id="co-thana" required class="w-full border-2 border-slate-200 rounded px-2 py-3 font-bold focus:border-primary outline-none bg-white text-lg"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 mb-1.5 ml-1">ডেলিভারির ঠিকানা*</label>
+                    <textarea id="co-address" required rows="4" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none text-md"></textarea>
+                    <p class="text-[10px] font-bold text-gray-500 mt-1">কাস্টমার ঠিকানা স্পষ্ট এবং সঠিক করে লিখুন, অস্পষ্ট ঠিকানা দিলে ডেলিভারি লেট হয়।</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-800 mb-1">কুরিয়ার চার্জ*</label>
+                    <input type="number" id="co-charge" required class="w-full border-2 border-slate-200 rounded px-4 py-3 font-black focus:border-primary outline-none text-gray-800 bg-white text-lg">
+                    <p class="text-[10px] font-bold text-gray-600 mt-1">রেগুলার চার্জ ঢাকা সিটি ৭০ টাকা, সাব ঢাকা ১০০ টাকা এবং ঢাকার বাহিরে ১২০ টাকা</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-800 mb-2">চার্জ অগ্রিম নিয়েছেন?*</label>
+                    <div class="flex gap-4">
+                        <label class="flex items-center gap-2 font-black text-sm"><input type="radio" name="co-adv" value="yes" class="accent-primary w-4 h-4"> হ্যাঁ</label>
+                        <label class="flex items-center gap-2 font-black text-sm"><input type="radio" name="co-adv" value="no" checked class="accent-primary w-4 h-4"> না</label>
+                    </div>
+                    <p class="text-[10px] font-bold text-gray-500 mt-1 leading-tight">আপনি যদি ডেলিভারি চার্জ অগ্রিম নিয়ে থাকেন, তাহলে আমরা চার্জ বাদ দিয়ে কাস্টমারের কাছ থেকে শুধু প্রোডাক্টের দাম কালেক্ট করব।</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-800 mb-1.5 ml-1">কমেন্টস (অপশনাল)</label>
+                    <textarea id="co-comments" rows="2" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none"></textarea>
+                    <p class="text-[10px] font-bold text-gray-500 mt-1">অর্ডার সম্পর্কে কোন অতিরিক্ত নির্দেশনা থাকলে লিখুন।</p>
+                </div>
+                <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white font-black py-4 rounded shadow mt-4 text-lg active:scale-95 transition-transform">অর্ডার কনফার্ম করুন</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Invoice View -->
+    <section id="view-invoice" class="bg-white min-h-screen pb-24">
+        <div class="p-4 space-y-4">            
+            <button onclick="cancelOrderAction()" id="inv-can-btn" class="print-hide w-full bg-orange-500 text-white font-black py-3 rounded mb-2 active:scale-95 transition-transform"><i class="fa-solid fa-trash-can"></i> অর্ডার ক্যান্সেল করুন</button>
+            
+            <div id="inv-payment-section" class="print-hide bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                <p class="text-[12px] font-bold text-gray-600 text-center mb-2">অর্ডার টি অ্যাপ্রুভ করতে পেমেন্ট ক্লিয়ার করুন।</p>
+                <button onclick="openPaymentModal('delivery')" class="w-full bg-green-400 text-white font-black py-2.5 rounded shadow hover:bg-green-500 mb-2 active:scale-95 transition-transform">ডেলিভারি চার্জ পেমেন্ট করুন »</button>
+                <div class="flex gap-2 mb-2">
+                    <button onclick="openPaymentModal('full')" class="flex-1 bg-green-400 text-white font-black py-2.5 rounded shadow hover:bg-green-500 active:scale-95 transition-transform">ফুল পেমেন্ট করুন»</button>
+                    <button onclick="openPaymentModal('partial')" class="flex-1 bg-green-400 text-white font-black py-2.5 rounded shadow hover:bg-green-500 active:scale-95 transition-transform">আংশিক পেমেন্ট করুন»</button>
+                </div>
+                <p class="text-[11px] font-bold text-gray-500 text-center">ম্যানুয়াল পেমেন্ট ভেরিফাই হতে কিছুক্ষণ সময় লাগতে পারে।</p>
+            </div>
+
+            <div class="pt-4 text-center">
+                <h2 class="text-xl font-black text-gray-800">INVOICE</h2>
+                <div class="w-12 h-12 bg-primary text-white rounded-lg flex items-center justify-center text-2xl mx-auto my-2 shadow print:border print:border-gray-300 print:text-black print:bg-white">
+                    A
+                </div>
+                <h3 class="text-lg font-black text-gray-800">AuraBaseBD</h3>
+                <p class="text-xs text-gray-500 font-bold mb-4">Mohammadpur, Dhaka, Bangladesh</p>
+            </div>
+
+            <div class="space-y-3 text-sm font-bold text-gray-700 mb-6 px-2">
+                <div class="flex"><span class="w-24 shrink-0">Order ID</span><span>: <span id="inv-order-id"></span></span></div>
+                <div class="flex"><span class="w-24 shrink-0">Mobile</span><span>: <span id="inv-phone"></span></span></div>
+                <div class="flex"><span class="w-24 shrink-0">Name</span><span>: <span id="inv-name"></span></span></div>
+                <div class="flex"><span class="w-24 shrink-0">Address</span><span class="flex-1 break-words">: <span id="inv-address" class="whitespace-pre-line leading-relaxed"></span></span></div>
+                <div class="flex mt-2 pt-2 border-t"><span class="w-24 shrink-0 font-black text-red-600">Total COD</span><span class="font-black text-red-600">: ৳<span id="inv-cod"></span></span></div>
+                <div class="flex"><span class="w-24 shrink-0 font-black text-blue-600">Payment St.</span><span class="font-black text-blue-600">: <span id="inv-payment-status">Unpaid</span></span></div>
+            </div>
+            
+            <table class="w-full text-center border-collapse text-sm font-bold border border-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="border p-2 w-1/4">Image</th>
+                        <th class="border p-2 w-2/4">Product_Info</th>
+                        <th class="border p-2 w-1/4">Price</th>
+                    </tr>
+                </thead>
+                <tbody id="inv-items-list"></tbody>
+            </table>
+            
+            <p class="text-[12px] text-gray-600 mt-4 text-center">Dear <span id="inv-cust-name-note"></span> thanks for confirming the order.</p>
+
+            <button onclick="window.print()" class="print-hide w-full mt-4 bg-green-50 border border-green-200 text-green-700 font-black py-3 rounded shadow text-sm active:scale-95 transition-transform"><i class="fa-solid fa-file-arrow-down"></i> Download & Print</button>
+            
+            <div class="mt-8 border-t pt-4 px-2 print-hide">
+                <h3 class="font-black text-gray-800 mb-6 text-center text-lg">Delivery Status Details</h3>
+                <p class="text-[10px] text-gray-400 text-center mb-6">পার্সেল ট্র্যাকিং লিংকটি আরো কিছুক্ষণের মধ্যেই আপডেট হবে</p>
+                <div id="inv-timeline" class="timeline-container space-y-6"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Profile -->
+    <section id="view-profile" class="bg-slate-50 min-h-screen pb-20">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center gap-3 sticky top-0 z-10">
+            <button onclick="nav('view-dashboard')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="text-lg font-black text-dark">প্রোফাইল সেটিংস</h1>
+        </div>
+        <div class="p-4 space-y-6">
+            <div class="bg-amber-400 p-6 rounded-2xl shadow-sm mb-6 flex flex-col items-start relative overflow-hidden">
+                <div class="w-24 h-24 rounded-full border-4 border-white overflow-hidden mb-4 shadow">
+                    <img id="prof-img-preview-2" src="" class="w-full h-full object-cover bg-white">
+                </div>
+                <h2 id="prof-display-name" class="text-2xl font-black text-black mb-1 truncate w-full">Name</h2>
+                <p class="text-lg font-bold text-black mb-3">Type: Premium</p>
+                <div class="flex items-center gap-2 text-lg font-black text-black">
+                    <span>Affiliate ID: <span id="prof-ref-id"></span></span>
+                    <button onclick="copyRefId()" class="active:scale-95 text-black hover:text-white transition"><i class="fa-regular fa-copy"></i></button>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded shadow-sm border border-slate-200">
+                <div class="space-y-4">
+                    <div><label class="block text-xs font-black text-gray-500 mb-1.5">Full Name *</label><input type="text" id="prof-name" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none"></div>
+                    <div><label class="block text-xs font-black text-gray-500 mb-1.5">Mobile (Read Only)</label><input type="text" id="prof-phone" readonly class="w-full bg-slate-100 border-2 border-slate-200 rounded px-4 py-3 font-black text-gray-500"></div>
+                    <div><label class="block text-xs font-black text-gray-500 mb-1.5">Email</label><input type="email" id="prof-email" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none"></div>
+                    <div><label class="block text-xs font-black text-gray-500 mb-1.5">Profile Picture URL</label><input type="url" id="prof-img" class="w-full border-2 border-slate-200 rounded px-4 py-3 font-bold focus:border-primary outline-none"></div>
+                    <button onclick="saveProfile()" class="w-full gradient-bg text-white font-black py-4 rounded shadow-md text-lg active:scale-95 transition-transform">তথ্য আপডেট করুন</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="view-orders" class="bg-slate-50 min-h-screen pb-20">
+        <div class="px-4 py-3 bg-white shadow-sm flex items-center gap-3 sticky top-0 z-10">
+            <button onclick="nav('view-dashboard')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="text-lg font-black text-dark">অর্ডার লিস্ট</h1>
+        </div>
+        <div class="p-4 space-y-3" id="orders-list"></div>
+    </section>
+
+    <!-- Support Tickets -->
+    <section id="view-inbox" class="bg-slate-50 min-h-screen pb-20">
+        <div class="px-4 py-3 bg-white shadow-sm flex justify-between items-center sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <button onclick="nav('view-dashboard')" class="text-xl text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+                <h1 class="text-lg font-black text-dark">সাপোর্ট টিকেট (Support)</h1>
+            </div>
+        </div>
+        <div class="p-4 space-y-3">
+            <button onclick="alert('নতুন টিকেট ওপেন করার অপশন শীঘ্রই যুক্ত করা হবে।')" class="w-full bg-sky-100 text-primary border border-sky-300 font-black py-3 rounded-lg mb-4 hover:bg-sky-200 transition-colors"><i class="fa-solid fa-plus"></i> নতুন টিকেট ওপেন করুন</button>
+            
+            <div class="bg-white p-4 rounded shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs text-gray-500 font-bold"><i class="fa-solid fa-ticket mr-1"></i> #TK-9284</span>
+                    <span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded text-[10px] font-black">Open</span>
+                </div>
+                <p class="text-sm font-black text-gray-800 mb-3">আমি কিভাবে ভেন্ডর হিসেবে প্রোডাক্ট আপলোড করব?</p>
+                <div class="text-xs text-gray-400 font-bold">2026-07-06 13:33</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Master Admin Panel -->
+    <section id="view-admin-panel" class="bg-slate-100 min-h-screen pb-10 hidden">
+        <div class="bg-dark text-white px-4 md:px-6 py-4 flex justify-between items-center sticky top-0 z-20 shadow-md">
+            <h1 class="text-lg md:text-xl font-black"><i class="fa-solid fa-user-shield text-primary"></i> Master Admin</h1>
+            <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+                <button onclick="switchAdminTab('orders')" class="ad-tab bg-slate-700 px-3 py-1.5 rounded text-xs font-bold text-white whitespace-nowrap">Orders</button>
+                <button onclick="switchAdminTab('products')" class="ad-tab bg-slate-700 px-3 py-1.5 rounded text-xs font-bold text-gray-300 whitespace-nowrap">Products</button>
+                <button onclick="switchAdminTab('add-product')" class="ad-tab bg-slate-700 px-3 py-1.5 rounded text-xs font-bold text-gray-300 whitespace-nowrap">Add Product</button>
+                <button onclick="switchAdminTab('settings')" class="ad-tab bg-slate-700 px-3 py-1.5 rounded text-xs font-bold text-gray-300 whitespace-nowrap">Settings</button>
+                <button onclick="processLogout()" class="bg-red-500 px-4 py-1.5 rounded text-xs font-bold text-white shadow whitespace-nowrap">Exit</button>
+            </div>
+        </div>
+        
+        <div id="ad-tb-orders" class="p-4 md:p-6 block">
+            <div class="bg-white p-6 rounded shadow-sm border w-full overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap min-w-[800px]">
+                    <thead class="bg-slate-50 text-gray-600 font-black text-xs uppercase border-b-2">
+                        <tr><th class="p-3">Date & ID</th><th class="p-3">Customer & Qty</th><th class="p-3">Total & Profit</th><th class="p-3">Status</th><th class="p-3 text-right">Action</th></tr>
+                    </thead>
+                    <tbody id="ad-o-tb" class="divide-y divide-slate-100 font-bold"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="ad-tb-products" class="p-4 md:p-6 hidden">
+             <div class="bg-white p-6 rounded shadow-sm border overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap min-w-[650px]">
+                    <thead class="bg-slate-50 text-gray-600 font-black text-xs uppercase border-b-2">
+                        <tr><th class="p-3">Img</th><th class="p-3">Info</th><th class="p-3">Cat</th><th class="p-3 text-red-600">Base ৳</th><th class="p-3 text-right">Act</th></tr>
+                    </thead>
+                    <tbody id="ad-p-tb" class="divide-y divide-slate-100 font-bold"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="ad-tb-add-product" class="p-4 md:p-6 hidden">
+            <div class="bg-white p-6 rounded shadow-sm border max-w-lg mx-auto">
+                <h2 class="font-black text-lg mb-4 text-sky-700 border-b pb-2">Add New Product</h2>
+                <form onsubmit="submitNewAdminProduct(event)" class="space-y-4">
+                    <div><label class="text-[10px] font-black uppercase text-gray-500">Name *</label><input type="text" id="ap-name" required class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none focus:border-primary"></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-gray-500">Category *</label>
+                            <select id="ap-cat" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold bg-white" required></select>
+                        </div>
+                        <div><label class="text-[10px] font-black uppercase text-gray-500">Base Price (৳) *</label><input type="number" id="ap-price" required class="w-full border-2 border-sky-200 rounded-lg p-2.5 font-black text-sky-700 bg-sky-50"></div>
+                    </div>
+                    <div><label class="text-[10px] font-black uppercase text-gray-500">Image URL *</label><input type="url" id="ap-img" required class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold"></div>
+                    <div><label class="text-[10px] font-black uppercase text-gray-500">Sizes (Comma separated)</label><input type="text" id="ap-sizes" required class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold" placeholder="M, L, XL"></div>
+                    <div><label class="text-[10px] font-black uppercase text-gray-500">Description</label><textarea id="ap-desc" required rows="3" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold"></textarea></div>
+                    <button type="submit" class="w-full gradient-bg text-white font-black py-3.5 rounded-xl shadow-md text-lg active:scale-95 transition-transform">Save Product</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="ad-tb-settings" class="p-4 md:p-6 hidden">
+            <div class="bg-white p-6 rounded shadow-sm border max-w-2xl mx-auto space-y-6">
+                <h2 class="font-black text-lg text-sky-700 border-b pb-2"><i class="fa-solid fa-sliders"></i> Global Settings</h2>
+                
+                <form onsubmit="saveGlobalSettings(event)" class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-gray-500">Notice Text</label>
+                        <textarea id="set-notice" rows="2" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none focus:border-primary"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-gray-500">Banner Title</label>
+                            <input type="text" id="set-ban-title" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-gray-500">Banner Subtitle</label>
+                            <input type="text" id="set-ban-sub" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-gray-500">Default Courier Charge (৳)</label>
+                            <input type="number" id="set-del-charge" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-gray-500">Payment Mobile No (bKash/Nagad)</label>
+                            <input type="text" id="set-payment-num" class="w-full border-2 border-slate-200 rounded-lg p-2.5 font-bold outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-slate-800 text-white font-black py-3.5 rounded-xl shadow-md text-lg active:scale-95 transition-transform">Update Settings</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bottom Nav -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-100 flex justify-between items-center px-4 py-2 shadow-[0_-10px_20px_rgba(0,0,0,0.04)] z-40 hidden">
+        <button onclick="nav('view-dashboard')" id="nav-btn-home" class="nav-btn flex flex-col items-center gap-1 text-gray-400 p-2 w-14 hover:text-primary"><i class="fa-solid fa-house text-xl mb-0.5"></i><span class="text-[10px] font-black">হোম</span></button>
+        <button onclick="nav('view-products')" id="nav-btn-prod" class="nav-btn flex flex-col items-center gap-1 text-gray-400 p-2 w-14 hover:text-primary"><i class="fa-solid fa-box-open text-xl mb-0.5"></i><span class="text-[10px] font-black">প্রোডাক্ট</span></button>
+        <button onclick="openCartView()" id="nav-btn-cart" class="nav-btn flex flex-col items-center gap-1 text-gray-400 p-2 w-14 hover:text-primary relative"><i class="fa-solid fa-cart-shopping text-xl mb-0.5"></i><span class="text-[10px] font-black">কার্ট</span></button>
+        <button onclick="nav('view-orders')" id="nav-btn-inbox" class="nav-btn flex flex-col items-center gap-1 text-gray-400 p-2 w-14 hover:text-primary"><i class="fa-solid fa-list-check text-xl mb-0.5"></i><span class="text-[10px] font-black">অর্ডার</span></button>
+        <button onclick="nav('view-profile')" id="nav-btn-prof" class="nav-btn flex flex-col items-center gap-1 text-gray-400 p-2 w-14 hover:text-primary"><i class="fa-solid fa-user text-xl mb-0.5"></i><span class="text-[10px] font-black">প্রোফাইল</span></button>
+    </nav>
+</div>
+
+<script>
+    const getEl = id => document.getElementById(id);
+    const DB_P = 'aura_p', DB_U = 'aura_u', DB_S = 'aura_s', DB_O = 'aura_o', DB_SET = 'aura_set';
+    
+    const productCategories = ["ছেলেদের পোশাক", "মেয়েদের পোশাক", "বেবি কালেকশন", "জুতা (Shoes)", "গ্যাজেট (Gadgets)", "কসমেটিকস", "ইলেকট্রনিক্স", "ঘড়ি"];
+
+    const defaultSettings = {
+        bannerImg: "https://images.unsplash.com/photo-1607082349566-187342175e2f?w=800&q=80",
+        bannerTitle: "বাংলাদেশের সর্ববৃহৎ রিসেলার প্ল্যাটফর্ম",
+        bannerSub: "বিনা পুঁজিতে শুরু করুন আপনার অনলাইন ব্যবসা",
+        notice: "আপনাদের পেইজের নামে ইনভয়েস প্রিন্ট করে পার্সেল পাঠানো হচ্ছে। বিস্তারিত টেলিগ্রামে দেওয়া হয়েছে। প্রোফাইল মেনু থেকে আপনার পেইজের নাম এবং সাপোর্ট নাম্বার সেট করুন।",
+        bkash: "01858406619",
+        delCharge: 120
+    };
+
+    const distMap = {
+        "Bogra": ["Bogra Sadar", "Shajahanpur", "Kahaloo", "Shibganj", "Sherpur", "Dhunat", "Sariakandi", "Gabtali", "Sonatala", "Nandigram", "Adamdighi", "Dupchanchia"],
+        "Barishal": ["Agailjhara", "Babuganj", "Bakerganj", "Banaripara", "Hizla", "Wazirpur", "Gournadi", "Muladi", "Mehendiganj"],
+        "Dhaka": ["Savar", "Keraniganj", "Dhamrai", "Nawabganj", "Dohar", "Dhaka City", "Sub-Dhaka"],
+        "Rajshahi": ["Boalia", "Rajpara", "Motihar", "Paba", "Godagari", "Tanor", "Mohanpur", "Bagmara", "Durgapur", "Puthia", "Charghat", "Bagha"],
+        "Sylhet": ["South Surma", "Balaganj", "Beanibazar", "Bishwanath", "Companyganj upazila", "Fenchuganj", "Golapganj"],
+        "Tangail": ["Tangail Sadar", "Mirzapur", "Nagarpur", "Sakhipur", "Basail", "Bhuapur", "Delduar", "Dhanbari", "Ghatail", "Kalihati", "Gopalpur", "Madhupur"]
+    };
+
+    const initialProducts = [
+        {id:'p1', name:"Premium Quality Panjabi", sku:"29752", category:"ছেলেদের পোশাক", price:820, suggestedPrice:1200, image:"https://images.unsplash.com/photo-1594938298596-3982421946bf?w=500&q=80", sizes:["M","L","XL","XXL"], desc:"Premium Quality Panjabi\nFabrics: Sequence Cotton", createdAt:new Date().toISOString()},
+        {id:'p2', name:"Georgette Sequence Three Piece", sku:"324701", category:"মেয়েদের পোশাক", price:890, suggestedPrice:1200, image:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80", sizes:["Free Size"], desc:"Beautiful georgette dress.", createdAt:new Date(Date.now()-86400000).toISOString()}
+    ];
+
+    const getDB = k => JSON.parse(localStorage.getItem(k) || '[]');
+    const setDB = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+    const getSet = () => { const s = JSON.parse(localStorage.getItem(DB_SET)); return s ? {...defaultSettings, ...s} : defaultSettings; };
+    
+    window.cItms = []; 
+    let currentProdId = null;
+    let currentActiveOrderForInvoice = null;
+
+    window.onload = () => {
+        if(!localStorage.getItem(DB_P)) setDB(DB_P, initialProducts); 
+        if(!localStorage.getItem(DB_U)) setDB(DB_U, []);
+        if(!localStorage.getItem(DB_O)) setDB(DB_O, []);
+        if(!localStorage.getItem(DB_SET)) setDB(DB_SET, defaultSettings);
+        
+        applyGlobalSettings();
+        checkSession();
+        populateCategoryOptions();
+    };
+
+    function applyGlobalSettings() {
+        const s = getSet();
+        getEl('global-notice-text').innerText = s.notice;
+        getEl('co-charge').value = s.delCharge;
+    }
+
+    function populateCategoryOptions() {
+        const apCat = getEl('ap-cat');
+        if(apCat) apCat.innerHTML = productCategories.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function showToast(msg) {
+        const existing = document.getElementById('toast-msg'); if(existing) existing.remove();
+        const toast = document.createElement('div'); toast.id = 'toast-msg';
+        toast.className = 'fixed top-10 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-full shadow-2xl z-[100] font-black text-sm flex items-center gap-2 animate-slide-up';
+        toast.innerHTML = `<i class="fa-solid fa-circle-check text-lg"></i> ${msg}`;
+        document.body.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s ease-out'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    function copyProductDesc(e, id) { if(e) e.stopPropagation(); const p = getDB(DB_P).find(x => x.id === id); if(p && p.desc) { navigator.clipboard.writeText(p.desc).then(() => showToast('প্রোডাক্ট বিবরণ কপি করা হয়েছে!')).catch(err => alert('কপি করতে সমস্যা হয়েছে!')); } }
+    function downloadImg(e, url) { if(e) e.stopPropagation(); showToast('ছবি ডাউনলোড শুরু হচ্ছে...'); }
+    function copyRefId() { const ref = getEl('prof-ref-id').innerText; navigator.clipboard.writeText(ref).then(() => showToast('Affiliate ID কপি করা হয়েছে!')); }
+    function generateRefId() { return Math.floor(10000000 + Math.random() * 90000000).toString(); }
+
+    function checkSession(){ const s = localStorage.getItem(DB_S); if(s === 'ADMIN') return nav('view-admin-panel'); if(s) { syncSidebar(s); return nav('view-dashboard'); } nav('view-auth'); }
+
+    function switchAuthTab(t){
+        const l = getEl('panel-login'), r = getEl('panel-register'), bl = getEl('tab-btn-login'), br = getEl('tab-btn-register');
+        if(t==='login'){ l.classList.remove('hidden'); r.classList.add('hidden'); bl.className="flex-1 py-3 text-sm font-black rounded-xl text-white gradient-bg shadow-md"; br.className="flex-1 py-3 text-sm font-black rounded-xl text-gray-500"; }
+        else { r.classList.remove('hidden'); l.classList.add('hidden'); br.className="flex-1 py-3 text-sm font-black rounded-xl text-white bg-slate-800 shadow-md"; bl.className="flex-1 py-3 text-sm font-black rounded-xl text-gray-500"; }
+    }
+
+    function processRegister(){
+        const n = getEl('reg-name').value.trim(), p = getEl('reg-phone').value.trim(), pw = getEl('reg-pass').value.trim();
+        if(!n || !p || !pw) return alert("সব তথ্য দিন।"); let u = getDB(DB_U); if(u.find(x => x.phone === p)) return alert("অ্যাকাউন্ট আগে থেকেই আছে।");
+        u.push({name:n, phone:p, pass:pw, email:"", avatar:`https://ui-avatars.com/api/?name=${n}&background=E0F2FE&color=0EA5E9`, vSt:null, refId: generateRefId()});
+        setDB(DB_U, u); showToast("রেজিস্ট্রেশন সফল!"); switchAuthTab('login');
+    }
+
+    function processLogin(){
+        const p = getEl('login-phone').value.trim(), pw = getEl('login-pass').value.trim(); if(!p || !pw) return alert("তথ্য দিন।");
+        if(p==='MD NAFIUR' && pw==='-123456'){ localStorage.setItem(DB_S, 'ADMIN'); return nav('view-admin-panel'); }
+        const u = getDB(DB_U).find(x => x.phone === p && x.pass === pw); if(!u) return alert("মোবাইল নাম্বার অথবা পাসওয়ার্ড ভুল হয়েছে!");
+        localStorage.setItem(DB_S, u.phone); syncSidebar(u.phone); nav('view-dashboard');
+    }
+
+    function processLogout(){ localStorage.removeItem(DB_S); toggleSidebar(false); nav('view-auth'); }
+
+    const aW = getEl('app-wrapper'), bN = getEl('bottom-nav');
+    
+    function nav(id, filterParam = 'All'){
+        document.querySelectorAll('section[id^="view-"]').forEach(e => e.classList.remove('active-view')); getEl(id).classList.add('active-view');
+        if(id === 'view-admin-panel'){ aW.classList.remove('mobile-width'); aW.classList.add('admin-width'); renderAdminOrders('All'); loadAdminSettings(); } else { aW.classList.remove('admin-width'); aW.classList.add('mobile-width'); }
+        
+        const navTabs = ['view-dashboard', 'view-products', 'view-orders', 'view-profile'];
+        if(navTabs.includes(id)){
+            bN.classList.remove('hidden'); document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+            if(id === 'view-dashboard') getEl('nav-btn-home').classList.add('nav-active'); if(id === 'view-products') getEl('nav-btn-prod').classList.add('nav-active'); if(id === 'view-orders') getEl('nav-btn-inbox').classList.add('nav-active'); if(id === 'view-profile') getEl('nav-btn-prof').classList.add('nav-active');
+            if(id === 'view-profile') loadProfileData();
+        } else { bN.classList.add('hidden'); }
+        
+        if(id === 'view-dashboard'){ initSlider(); } if(id === 'view-products') renderProducts(filterParam); if(id === 'view-orders') renderOrders();
+        toggleSidebar(false); window.scrollTo(0,0);
+    }
+
+    function openSubView(s){
+        document.querySelectorAll('section[id^="view-"]').forEach(e => e.classList.remove('active-view'));
+        const target = getEl('view-'+s); if(target) target.classList.add('active-view');
+        if(s === 'cart' || s === 'checkout-form') { bN.classList.add('hidden'); }
+        window.scrollTo(0,0);
+    }
+    
+    function openCartView() { renderCart(); openSubView('cart'); }
+    function toggleSidebar(s){ const c = getEl('sidebar-container'), m = getEl('sidebar-menu'); if(s){ c.classList.remove('hidden'); setTimeout(() => { c.classList.remove('opacity-0'); m.classList.remove('-translate-x-full'); }, 10); } else { m.classList.add('-translate-x-full'); c.classList.add('opacity-0'); setTimeout(() => c.classList.add('hidden'), 300); } }
+    function toggleNoticeModal(s){ getEl('notice-modal').classList.toggle('hidden', !s); }
+    function toggleConfirmModal(s){ getEl('modal-checkout-confirm').classList.toggle('hidden', !s); }
+
+    function syncSidebar(p){
+        let uList = getDB(DB_U); let uIdx = uList.findIndex(x => x.phone === p); if(uIdx === -1) return; let u = uList[uIdx];
+        if(!u.refId) { u.refId = generateRefId(); setDB(DB_U, uList); }
+        getEl('sidebar-user-name').innerText = u.name; getEl('sidebar-user-phone').innerText = u.phone; getEl('sidebar-avatar').src = u.avatar;
+        
+        const sideLinks = [
+            {n:'হোম', i:'fa-house', a:"nav('view-dashboard')"},
+            {n:'প্রোফাইল', i:'fa-user', a:"nav('view-profile')"},
+            {n:'সকল প্রোডাক্ট', i:'fa-box-open', a:"nav('view-products')"},
+            {n:'অর্ডার লিস্ট', i:'fa-list-check', a:"nav('view-orders')"},
+            {n:'কার্ট লিস্ট', i:'fa-cart-shopping', a:"openCartView()"},
+            {n:'সাপোর্ট টিকেট', i:'fa-headset', a:"nav('view-inbox')"},
+            {n:'লগ আউট', i:'fa-right-from-bracket', a:"processLogout()"}
+        ];
+        getEl('sidebar-list').innerHTML = sideLinks.map(i => `<button onclick="${i.a}" class="w-full text-left px-6 py-3.5 border-b border-slate-100 hover:text-primary flex items-center gap-4 text-sm font-black text-gray-700"><i class="fa-solid ${i.i} text-primary w-5 text-center text-lg"></i> ${i.n}</button>`).join('');
+    }
+
+    function initSlider(){
+        const s = getSet();
+        getEl('banner-slider').innerHTML = `
+            <img src="${s.bannerImg}" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/40 flex flex-col justify-center items-center text-center p-4">
+                <h2 class="text-white font-black text-xl md:text-2xl mb-1 shadow-sm leading-tight">${s.bannerTitle}</h2>
+                <p class="text-sky-100 font-bold text-xs md:text-sm bg-black/30 px-3 py-1 rounded-full">${s.bannerSub}</p>
+            </div>
+        `;
+    }
+
+    function renderProducts(f){
+        const p = getDB(DB_P);
+        
+        // Build Tabs based on all globally available categories + 'All'
+        let tabsHTML = `<button onclick="renderProducts('All')" class="cat-btn px-4 py-1.5 rounded text-xs font-black whitespace-nowrap ${f==='All'?'bg-primary text-white':'bg-white border text-gray-500'}" data-cat="All">সব</button>`;
+        productCategories.forEach(cat => {
+            let isActive = f === cat;
+            tabsHTML += `<button onclick="renderProducts('${cat}')" class="cat-btn px-4 py-1.5 rounded text-xs font-black whitespace-nowrap ${isActive?'bg-primary text-white':'bg-white border text-gray-500'}" data-cat="${cat}">${cat}</button>`;
+        });
+        getEl('category-tabs').innerHTML = tabsHTML;
+
+        let targetCats = (f === 'All') ? productCategories : [f]; 
+        let h = '';
+        targetCats.forEach(cat => {
+            let l = p.filter(x => x.category === cat); if(!l.length) return;
+            h += `<div class="mb-6"><div class="flex items-center justify-center mb-4 bg-sky-100 py-2 rounded text-primary text-sm font-black">${cat}</div><div class="grid grid-cols-2 gap-3">${l.map(x => `<div class="bg-white rounded shadow-sm border border-slate-200 overflow-hidden relative cursor-pointer flex flex-col transition hover:shadow-md active:scale-[0.98]" onclick="openProductDetail('${x.id}')"><img src="${x.image}" class="w-full aspect-[4/5] object-cover"><div class="p-3 flex-1 flex flex-col"><h3 class="text-xs font-bold truncate mb-1 text-gray-700">${x.name}</h3><div class="text-sm font-black text-red-600 mb-2">প্রাইস: ৳${x.price.toLocaleString('en-IN')}</div><div class="flex justify-between items-center mt-auto border-t pt-2"><button onclick="copyProductDesc(event, '${x.id}')" class="text-[9px] bg-sky-50 text-primary border border-sky-100 px-2 py-1.5 rounded font-black active:scale-95"><i class="fa-solid fa-copy"></i> READ</button><button onclick="downloadImg(event, '${x.image}')" class="text-[9px] bg-green-50 text-green-600 border border-green-100 px-2 py-1.5 rounded font-black active:scale-95"><i class="fa-solid fa-download"></i> IMG</button></div></div></div>`).join('')}</div></div>`;
+        });
+        getEl('products-container').innerHTML = h || `<div class="text-center font-bold text-gray-400 mt-12"><p>কোনো প্রোডাক্ট পাওয়া যায়নি</p></div>`;
+    }
+
+    function openProductDetail(id){
+        const p = getDB(DB_P).find(x => x.id === id); currentProdId = id;
+        getEl('pd-image').src = p.image; getEl('pd-name').innerText = p.name; getEl('pd-price').innerText = p.price.toLocaleString('en-IN'); getEl('pd-sku').innerText = p.sku;
+        getEl('pd-suggested').innerText = p.suggestedPrice.toLocaleString('en-IN'); getEl('pd-desc').innerText = p.desc;
+        getEl('pd-qty').value = 1; getEl('pd-sell-price').value = '';
+        getEl('pd-sizes').innerHTML = p.sizes.map((s, idx) => `<label class="cursor-pointer"><input type="radio" name="pd-size-sel" value="${s}" class="peer hidden" ${idx===0?'checked':''}><span class="inline-block px-4 py-2 border-2 rounded text-sm font-black peer-checked:bg-primary peer-checked:text-white">${s}</span></label>`).join('');
+        openSubView('product-details');
+    }
+
+    function updateQuantity(c){ let v = parseInt(getEl('pd-qty').value) || 1; v += c; getEl('pd-qty').value = v < 1 ? 1 : v; }
+
+    function addToCartAction(){
+        const p = getDB(DB_P).find(x => x.id === currentProdId);
+        const sp = parseInt(getEl('pd-sell-price').value); const q = parseInt(getEl('pd-qty').value) || 1;
+        const sn = document.querySelector('input[name="pd-size-sel"]:checked'); const sz = sn ? sn.value : 'N/A';
+        if(!sp || sp < p.price) return alert(`বিক্রয় মূল্য অন্তত ৳${p.price.toLocaleString('en-IN')} হতে হবে।`);
+        if(q < 1) return alert(`পরিমাণ অন্তত ১ হতে হবে।`);
+        window.cItms.push({ id:p.id, name:p.name, img:p.image, bp:p.price, sp:sp, q:q, sz:sz, t:sp*q, pr:(sp-p.price)*q });
+        showToast('প্রোডাক্ট কার্টে যুক্ত হয়েছে!');
+        openCartView();
+    }
+
+    function renderCart(){
+        let t = 0;
+        getEl('cart-items-container').innerHTML = window.cItms.map((i, x) => {
+            t += i.t;
+            return `<div class="bg-white p-3 rounded shadow-sm border flex gap-3 relative"><img src="${i.img}" class="w-16 h-20 rounded object-cover"><div class="flex-1 pt-1"><h3 class="font-black text-xs leading-tight text-gray-800">${i.name}</h3><p class="text-[11px] font-bold text-gray-500 mt-1">পরিমাণ: ${i.q} x ৳${i.sp.toLocaleString('en-IN')}<br>সাইজ: ${i.sz}</p><div class="text-xs font-black text-gray-800 mt-1">মোট টাকা: ৳${i.t.toLocaleString('en-IN')}</div></div><button onclick="removeFromCart(${x})" class="absolute top-1/2 -translate-y-1/2 right-4 text-red-500 text-lg active:scale-95 transition-transform"><i class="fa-solid fa-trash-can"></i></button></div>`;
+        }).join('');
+        getEl('cart-total-price').innerText = `৳${t.toLocaleString('en-IN')}`;
+    }
+    function removeFromCart(idx){ window.cItms.splice(idx, 1); renderCart(); if(!window.cItms.length) nav('view-products'); }
+
+    function showTncModal() { if(!window.cItms.length) return alert("কার্ট খালি!"); getEl('modal-tnc').classList.remove('hidden'); }
+
+    function acceptTncAndGoToCheckout(){
+        getEl('modal-tnc').classList.add('hidden');
+        const form = getEl('checkout-form'); if(form) form.reset(); 
+        getEl('co-charge').value = getSet().delCharge; 
+        populateDistricts(); renderCheckoutCartSummary(); openSubView('checkout-form');
+    }
+
+    function renderCheckoutCartSummary() {
+        let t = 0;
+        getEl('checkout-cart-summary').innerHTML = window.cItms.map((i) => {
+            t += i.t;
+            return `<div class="bg-white p-3 rounded shadow-sm border flex gap-3 relative mb-2"><img src="${i.img}" class="w-12 h-16 rounded object-cover"><div class="flex-1 pt-1"><h3 class="font-black text-[11px] leading-tight text-gray-800">${i.name}</h3><p class="text-[10px] font-bold text-gray-500 mt-1">Qty: ${i.q} | Size: ${i.sz}</p><div class="text-[11px] font-black text-gray-800 mt-1">৳${i.t.toLocaleString('en-IN')}</div></div></div>`;
+        }).join('') + `<div class="text-right font-black text-red-600 text-sm mt-2">সর্বমোট পণ্যের দাম: ৳${t.toLocaleString('en-IN')}</div>`;
+    }
+
+    function populateDistricts(){ const distSelect = getEl('co-district'); distSelect.innerHTML = '<option value="" disabled selected>Select district</option>' + Object.keys(distMap).map(d => `<option value="${d}">${d}</option>`).join(''); populateThanas(); }
+    function populateThanas(){ const d = getEl('co-district').value, thanaSelect = getEl('co-thana'); thanaSelect.innerHTML = d && distMap[d] ? '<option value="" disabled selected>Select thana</option>' + distMap[d].map(t => `<option value="${t}">${t}</option>`).join('') : '<option value="" disabled selected>Select district first</option>'; }
+
+    function handleOrderSubmission(e){
+        if(e) e.preventDefault();
+        const form = getEl('checkout-form');
+        if(!form.checkValidity()) { form.reportValidity(); return false; }
+        const phone = getEl('co-phone').value.trim();
+        if(phone.length !== 11 || isNaN(phone)) { alert("সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।"); return false; }
+        if(!getEl('co-district').value) { alert("কাস্টমারের জেলা নির্বাচন করুন।"); return false; }
+        if(!getEl('co-thana').value) { alert("কাস্টমারের থানা নির্বাচন করুন।"); return false; }
+        toggleConfirmModal(true); return false;
+    }
+
+    function generateInvoiceID() {
+        const d = new Date(), p = n => n.toString().padStart(2, '0');
+        return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${Math.floor(Math.random()*100)}`;
+    }
+
+    function finalizeOrderAction(){
+        toggleConfirmModal(false);
+        const dc = parseInt(getEl('co-charge').value) || 0; let ts = 0, tp = 0;
+        window.cItms.forEach(i => { ts += i.t; tp += i.pr; });
+        const advInput = document.querySelector('input[name="co-adv"]:checked'); const advance = advInput ? advInput.value : 'no';
+        const codAmount = (advance === 'yes') ? ts : (ts + dc);
+        const now = new Date(); const dateStr = now.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' }); const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit' });
+        const oid = generateInvoiceID(); const orderItems = JSON.parse(JSON.stringify(window.cItms));
+        
+        const order = { id: oid, dt: dateStr, tm: timeStr, ts: now.getTime(), rPh: localStorage.getItem(DB_S), cPh: getEl('co-phone').value.trim(), cNm: getEl('co-name').value.trim(), dist: getEl('co-district').value, th: getEl('co-thana').value, ad: getEl('co-address').value.trim(), dc: dc, adv: advance, com: getEl('co-comments').value.trim(), st: 'Pending', paySt: 'Unpaid', trx: '', cod: codAmount, pr: tp, items: orderItems, tl: [{ time: `${dateStr} - ${timeStr}`, text: "Seller >> অর্ডার প্লেস করা হয়েছে" }] };
+        let od = getDB(DB_O); od.unshift(order); setDB(DB_O, od);
+        window.cItms = []; currentActiveOrderForInvoice = oid;
+        renderInvoice(oid); openSubView('invoice'); showToast("অর্ডার সফলভাবে প্লেস করা হয়েছে!");
+    }
+
+    function renderInvoice(id){
+        const o = getDB(DB_O).find(x => x.id === id); if(!o) return;
+        getEl('inv-order-id').innerText = o.id; getEl('inv-name').innerText = o.cNm; getEl('inv-phone').innerText = o.cPh;
+        getEl('inv-address').innerHTML = `${o.dist} > ${o.th} > <br>${o.ad.replace(/\n/g, '<br>')}`; getEl('inv-cod').innerText = o.cod.toLocaleString('en-IN'); getEl('inv-cust-name-note').innerText = o.cNm;
+        
+        const paySpan = getEl('inv-payment-status');
+        paySpan.innerText = o.paySt;
+        paySpan.className = o.paySt === 'Paid' ? 'text-green-600' : o.paySt === 'Partial' ? 'text-amber-500' : 'text-red-500';
+        
+        getEl('inv-payment-section').style.display = o.paySt === 'Paid' ? 'none' : 'block';
+        getEl('inv-can-btn').style.display = o.st === 'Pending' ? 'block' : 'none';
+
+        getEl('inv-items-list').innerHTML = o.items.map(i => `<tr><td class="border p-2"><img src="${i.img}" class="w-12 h-14 object-cover mx-auto rounded"></td><td class="border p-2 text-left text-[11px] leading-relaxed">Code: ${i.id.slice(0,6)}<br>Size: ${i.sz}<br>Qty: ${i.q}</td><td class="border p-2">৳${i.t.toLocaleString('en-IN')}</td></tr>`).join('');
+        getEl('inv-timeline').innerHTML = o.tl.map(t => `<div class="relative"><div class="timeline-dot"></div><p class="text-xs font-black text-gray-800">${t.time}</p><p class="text-[11px] font-bold text-gray-600 mt-1">${t.text}</p></div>`).join('');
+    }
+
+    function cancelOrderAction(){
+        if(!currentActiveOrderForInvoice) return; let od = getDB(DB_O); let idx = od.findIndex(x => x.id === currentActiveOrderForInvoice);
+        if(idx >= 0 && od[idx].st === 'Pending'){ if(confirm('অর্ডারটি ক্যান্সেল করতে চান?')){ od[idx].st = 'Canceled'; const now = new Date(); const dts = now.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' }) + ' - ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit' }); od[idx].tl.unshift({time: dts, text: 'Seller >> অর্ডার ক্যান্সেল করা হয়েছে'}); setDB(DB_O, od); renderInvoice(currentActiveOrderForInvoice); showToast("অর্ডার ক্যান্সেল হয়েছে।"); } } else { alert("এই অর্ডারটি এখন আর ক্যান্সেল করা সম্ভব নয়।"); }
+    }
+
+    function renderOrders(){
+        const o = getDB(DB_O).filter(x => x.rPh === localStorage.getItem(DB_S));
+        getEl('orders-list').innerHTML = o.length ? o.map(x => `<div class="bg-white p-4 rounded shadow-sm border border-slate-200 flex justify-between cursor-pointer hover:shadow-md active:scale-[0.98] transition-transform" onclick="currentActiveOrderForInvoice='${x.id}'; renderInvoice('${x.id}'); openSubView('invoice');"><div><h3 class="font-black text-sm text-primary">#${x.id}</h3><p class="text-[10px] font-bold text-gray-500">${x.dt} - ${x.cNm}</p><span class="text-[9px] font-black mt-1 inline-block px-2 py-0.5 rounded bg-gray-100 text-gray-600">Pay: ${x.paySt||'Unpaid'}</span></div><div class="text-right"><div class="font-black text-red-600 mb-1">COD ৳${x.cod.toLocaleString('en-IN')}</div>${getAdminStatusBadge(x.st)}</div></div>`).join('') : '<p class="text-center mt-10 text-sm font-bold text-gray-400">কোনো অর্ডার নেই</p>';
+    }
+
+    /* MANUAL PAYMENT SYSTEM */
+    function togglePaymentModal(s) { getEl('modal-payment').classList.toggle('hidden', !s); }
+    
+    function openPaymentModal(type) {
+        if(!currentActiveOrderForInvoice) return;
+        const o = getDB(DB_O).find(x => x.id === currentActiveOrderForInvoice); if(!o) return;
+        
+        let title = "ম্যানুয়াল পেমেন্ট", amount = 0;
+        if(type === 'delivery') { title = "ডেলিভারি চার্জ পেমেন্ট"; amount = o.dc; }
+        else if(type === 'full') { title = "ফুল পেমেন্ট"; amount = o.cod; }
+        else if(type === 'partial') { title = "আংশিক পেমেন্ট"; amount = ""; }
+        
+        getEl('pay-modal-title').innerText = title;
+        getEl('pay-type-hidden').value = type;
+        getEl('pay-amount').value = amount;
+        getEl('pay-trx').value = "";
+        getEl('pay-official-num').innerText = getSet().bkash;
+        togglePaymentModal(true);
+    }
+
+    function submitPaymentInfo(e) {
+        e.preventDefault();
+        const amt = getEl('pay-amount').value;
+        const trx = getEl('pay-trx').value.trim();
+        const type = getEl('pay-type-hidden').value;
+        
+        if(!amt || !trx) return alert("তথ্য পূরণ করুন");
+        
+        let od = getDB(DB_O); let idx = od.findIndex(x => x.id === currentActiveOrderForInvoice);
+        if(idx > -1) {
+            od[idx].paySt = type === 'full' ? 'Paid' : 'Partial';
+            od[idx].trx = trx;
+            const now = new Date(); const dts = now.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' }) + ' - ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit' });
+            od[idx].tl.unshift({time: dts, text: `Seller >> Payment Submited (TrxID: ${trx}, Amt: ৳${amt})`});
+            setDB(DB_O, od); renderInvoice(currentActiveOrderForInvoice); togglePaymentModal(false); showToast("পেমেন্ট ইনফো সেভ হয়েছে।");
+        }
+    }
+
+    let balTimer;
+    function toggleBalance(){ const b = getEl('balance-display'); if(b.innerText !== '৳ ব্যালেন্স দেখুন') return; const bal = getDB(DB_O).filter(o => o.rPh === localStorage.getItem(DB_S) && o.st === 'Delivered').reduce((s, o) => s + o.pr, 0); b.innerText = `৳ ${bal.toLocaleString('en-IN')}`; clearTimeout(balTimer); balTimer = setTimeout(() => { b.innerText = '৳ ব্যালেন্স দেখুন'; }, 3000); }
+
+    function loadProfileData(){ let uList = getDB(DB_U); let uIdx = uList.findIndex(x => x.phone === localStorage.getItem(DB_S)); if(uIdx === -1) return; let u = uList[uIdx]; if(!u.refId) { u.refId = generateRefId(); setDB(DB_U, uList); } getEl('prof-name').value = u.name; getEl('prof-phone').value = u.phone; getEl('prof-email').value = u.email || ''; getEl('prof-img').value = u.avatar; getEl('prof-display-name').innerText = u.name; getEl('prof-ref-id').innerText = u.refId; getEl('prof-img-preview-2').src = u.avatar; }
+    function saveProfile(){ let u = getDB(DB_U); let i = u.findIndex(x => x.phone === localStorage.getItem(DB_S)); if(i > -1) { u[i].name = getEl('prof-name').value; u[i].email = getEl('prof-email').value; let imgUrl = getEl('prof-img').value; u[i].avatar = imgUrl || `https://ui-avatars.com/api/?name=${u[i].name}&background=E0F2FE&color=0EA5E9`; setDB(DB_U, u); syncSidebar(u[i].phone); showToast('প্রোফাইল আপডেট হয়েছে।'); loadProfileData(); } }
+
+    function switchAdminTab(t){
+        document.querySelectorAll('.ad-tab').forEach(b => { b.classList.remove('bg-slate-700', 'text-white'); b.classList.add('text-gray-300'); });
+        event.target.classList.add('bg-slate-700', 'text-white');
+        ['orders','products','add-product','settings'].forEach(id => getEl('ad-tb-'+id).classList.add('hidden'));
+        getEl('ad-tb-'+t).classList.remove('hidden');
+        if(t === 'orders') renderAdminOrders('All'); if(t === 'products') renderAdminProducts();
+    }
+
+    function renderAdminOrders(f){
+        const o = getDB(DB_O); let l = f === 'All' ? o : o.filter(x => x.st === f);
+        getEl('ad-o-tb').innerHTML = l.length ? l.map(x => `<tr class="border-b hover:bg-slate-50"><td class="p-3"><div class="font-black text-xs text-primary">${x.id}</div><div class="text-[10px] text-gray-400">${x.dt}</div><div class="text-[9px] font-black text-blue-500 mt-1">${x.paySt||'Unpaid'} ${x.trx?`(${x.trx})`:''}</div></td><td class="p-3"><div class="font-black text-xs">${x.cNm}</div><div class="text-[10px] text-gray-500">Qty: ${x.items ? x.items.reduce((sum, i)=>sum+i.q,0):0}</div></td><td class="p-3"><div class="font-black text-xs">৳${x.cod.toLocaleString('en-IN')}</div><div class="text-[10px] text-green-600">P: ৳${x.pr.toLocaleString('en-IN')}</div></td><td class="p-3">${getAdminStatusBadge(x.st)}</td><td class="p-3 text-right"><button onclick="updateOrderStatusAdmin('${x.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-[10px] active:scale-95 transition-transform mb-1 w-full">Update St</button><button onclick="updatePaymentStatusAdmin('${x.id}')" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg text-[10px] active:scale-95 transition-transform w-full">Pay St</button></td></tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-gray-400 text-sm">No orders found</td></tr>`;
+    }
+
+    function getAdminStatusBadge(st) {
+        if(st === 'Pending') return '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded text-[10px] font-black tracking-wide">Pending</span>';
+        if(st === 'Processing') return '<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[10px] font-black tracking-wide">Processing</span>';
+        if(st === 'Delivered') return '<span class="bg-green-100 text-green-700 px-2 py-0.5 rounded text-[10px] font-black tracking-wide">Delivered</span>';
+        if(st === 'Returned') return '<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black tracking-wide">Returned</span>';
+        if(st === 'Canceled') return '<span class="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-[10px] font-black tracking-wide">Canceled</span>';
+        return `<span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-[10px] font-black">${st}</span>`;
+    }
+
+    function updateOrderStatusAdmin(id){
+        const n = prompt("Change Status to (Pending, Processing, Delivered, Returned, Canceled):", "Processing"); if(!n) return;
+        if(!['Pending', 'Processing', 'Delivered', 'Returned', 'Canceled'].includes(n)){ return alert('Invalid status'); }
+        let o = getDB(DB_O); let i = o.findIndex(x => x.id === id); o[i].st = n; const now = new Date(); const dts = now.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' }) + ' - ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit' }); o[i].tl.unshift({time: dts, text: `Admin >> স্ট্যাটাস আপডেট করা হয়েছে: ${n}`}); setDB(DB_O, o); renderAdminOrders('All');
+    }
+    
+    function updatePaymentStatusAdmin(id){
+        const n = prompt("Change Payment Status to (Unpaid, Partial, Paid):", "Paid"); if(!n) return;
+        if(!['Unpaid', 'Partial', 'Paid'].includes(n)){ return alert('Invalid status'); }
+        let o = getDB(DB_O); let i = o.findIndex(x => x.id === id); o[i].paySt = n; const now = new Date(); const dts = now.toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' }) + ' - ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute:'2-digit' }); o[i].tl.unshift({time: dts, text: `Admin >> Payment Verified: ${n}`}); setDB(DB_O, o); renderAdminOrders('All');
+    }
+
+    function renderAdminProducts(){ getEl('ad-p-tb').innerHTML = getDB(DB_P).map(p => `<tr class="border-b hover:bg-slate-50"><td class="p-3"><img src="${p.image}" class="w-10 h-10 object-cover rounded"></td><td class="p-3"><div class="font-black text-xs truncate w-32">${p.name}</div><div class="text-[10px] text-gray-400">SKU: ${p.sku}</div></td><td class="p-3 text-[11px] text-gray-600">${p.category}</td><td class="p-3 text-red-600 font-black text-sm">৳${p.price.toLocaleString('en-IN')}</td><td class="p-3 text-right"><button onclick="deleteAdminProduct('${p.id}')" class="text-red-600 bg-red-50 px-3 py-2 rounded text-[10px] active:scale-95 transition-transform"><i class="fa-solid fa-trash"></i></button></td></tr>`).join(''); }
+    function deleteAdminProduct(id){ if(confirm('Delete Product?')){ setDB(DB_P, getDB(DB_P).filter(x => x.id !== id)); renderAdminProducts(); } }
+
+    function submitNewAdminProduct(e) {
+        e.preventDefault(); const p = getDB(DB_P); p.unshift({ id: 'P-' + Date.now(), name: getEl('ap-name').value, sku: 'SKU:' + Date.now().toString().slice(-5), category: getEl('ap-cat').value, price: Number(getEl('ap-price').value), suggestedPrice: Number(getEl('ap-price').value) + 300, image: getEl('ap-img').value, sizes: getEl('ap-sizes').value.split(',').map(s=>s.trim()), desc: getEl('ap-desc').value, createdAt: new Date().toISOString() });
+        setDB(DB_P, p); showToast('Product added successfully!'); e.target.reset(); switchAdminTab('products');
+    }
+
+    function loadAdminSettings() {
+        const s = getSet();
+        getEl('set-notice').value = s.notice;
+        getEl('set-ban-title').value = s.bannerTitle;
+        getEl('set-ban-sub').value = s.bannerSub;
+        getEl('set-del-charge').value = s.delCharge;
+        getEl('set-payment-num').value = s.bkash;
+    }
+
+    function saveGlobalSettings(e) {
+        e.preventDefault();
+        const newSet = {
+            bannerImg: getSet().bannerImg,
+            notice: getEl('set-notice').value,
+            bannerTitle: getEl('set-ban-title').value,
+            bannerSub: getEl('set-ban-sub').value,
+            delCharge: Number(getEl('set-del-charge').value),
+            bkash: getEl('set-payment-num').value
+        };
+        setDB(DB_SET, newSet);
+        applyGlobalSettings();
+        showToast('Global settings updated successfully!');
+    }
+</script>
+</body>
+</html>
